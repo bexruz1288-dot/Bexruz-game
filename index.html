@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Bexruz vs Bot</title>
+<style>
+body { margin:0; background:black; overflow:hidden; }
+#game {
+    width:100vw; height:100vh;
+    position:relative; background:#111;
+}
+.playerBox, .enemyBox {
+    position:absolute;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+.name {
+    color:white;
+    font-size:12px;
+    font-family:Arial;
+    margin-bottom:2px;
+}
+#player {
+    width:50px; height:50px;
+    background:lime;
+}
+.enemy {
+    width:45px; height:45px;
+    background:red;
+}
+.bullet {
+    position:absolute;
+    width:6px; height:14px;
+    background:yellow;
+}
+.enemyBullet {
+    position:absolute;
+    width:6px; height:14px;
+    background:orange;
+}
+.shield {
+    box-shadow:0 0 20px cyan;
+    background:cyan;
+}
+#hud {
+    position:absolute;
+    top:10px; left:10px;
+    color:white; font-family:Arial;
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+    <div class="playerBox" id="playerBox">
+        <div class="name">BEXRUZ</div>
+        <div id="player"></div>
+    </div>
+    <div id="hud">❤️ Jon: <span id="hp">3</span></div>
+</div>
+
+<script>
+const game = document.getElementById("game");
+const playerBox = document.getElementById("playerBox");
+const player = document.getElementById("player");
+const hpText = document.getElementById("hp");
+
+let x = innerWidth / 2;
+let y = innerHeight - 120;
+let hp = 3;
+let shield = false;
+let shooting = false;
+let shootInterval;
+
+const speed = 5;
+const keys = {};
+
+/* 🎮 TUGMALAR */
+document.addEventListener("keydown", e => {
+    keys[e.key.toLowerCase()] = true;
+
+    if (e.code === "Space") {
+        shield = true;
+        player.classList.add("shield");
+    }
+});
+document.addEventListener("keyup", e => {
+    keys[e.key.toLowerCase()] = false;
+
+    if (e.code === "Space") {
+        shield = false;
+        player.classList.remove("shield");
+    }
+});
+
+/* 🖱 O‘Q OTISH */
+document.addEventListener("mousedown", e => {
+    if (e.button === 0 && !shooting) {
+        shooting = true;
+        shootInterval = setInterval(playerShoot, 150);
+    }
+});
+document.addEventListener("mouseup", () => {
+    shooting = false;
+    clearInterval(shootInterval);
+});
+
+/* 🔫 PLAYER O‘QI */
+function playerShoot() {
+    const b = document.createElement("div");
+    b.className = "bullet";
+
+    let bx = x + 25 - 3;
+    let by = y;
+
+    b.style.left = bx + "px";
+    b.style.top = by + "px";
+    game.appendChild(b);
+
+    const move = setInterval(() => {
+        by -= 10;
+        b.style.top = by + "px";
+
+        document.querySelectorAll(".enemy").forEach(enemy => {
+            const e = enemy.getBoundingClientRect();
+            const bb = b.getBoundingClientRect();
+            if (bb.bottom > e.top && bb.top < e.bottom &&
+                bb.left < e.right && bb.right > e.left) {
+                enemy.parentElement.remove();
+                b.remove();
+                clearInterval(move);
+            }
+        });
+
+        if (by < 0) {
+            b.remove();
+            clearInterval(move);
+        }
+    }, 20);
+}
+
+/* 🤖 BOT */
+function spawnEnemy() {
+    const box = document.createElement("div");
+    box.className = "enemyBox";
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.innerText = "BOT";
+
+    const enemy = document.createElement("div");
+    enemy.className = "enemy";
+
+    box.appendChild(name);
+    box.appendChild(enemy);
+    game.appendChild(box);
+
+    let ex = Math.random() * (innerWidth - 50);
+    let ey = 0;
+
+    const shootTimer = setInterval(() => enemyShoot(enemy), 1600);
+
+    const ai = setInterval(() => {
+        if (ex < x) ex += 1.2;
+        if (ex > x) ex -= 1.2;
+        ey += 1.2;
+
+        box.style.left = ex + "px";
+        box.style.top = ey + "px";
